@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#090b0d" />
+  <title>Wurmli Audio Lab — Mobile Preview</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #090b0d;
+  --panel: #111619;
+  --panel2: #171e22;
+  --line: #2c373c;
+  --text: #eff3f1;
+  --muted: #8d9a9f;
+  --accent: #b7f36b;
+  --accent-ink: #12180b;
+  --dock: 78px;
+  --radius: 17px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-width: 320px; min-height: 100%; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+body { padding-bottom: calc(var(--dock) + env(safe-area-inset-bottom) + 18px); }
+button, input { font: inherit; }
+button { color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.app-shell { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+.topbar { height: 68px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #20292d; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand strong { display: block; font: 900 14px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .18em; }
+.brand small { display: block; margin-top: 4px; color: var(--muted); font: 700 8px ui-monospace, monospace; letter-spacing: .22em; }
+.brand-mark { width: 34px; height: 34px; border: 1px solid #59665a; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+.brand-mark span { width: 3px; border-radius: 5px; background: var(--accent); }
+.brand-mark span:nth-child(1) { height: 10px; }
+.brand-mark span:nth-child(2) { height: 19px; }
+.brand-mark span:nth-child(3) { height: 13px; }
+.sync-pill { display: flex; gap: 7px; align-items: center; border: 1px solid var(--line); background: #111719; color: var(--muted); border-radius: 99px; padding: 8px 11px; font: 800 9px ui-monospace, monospace; letter-spacing: .09em; }
+.sync-pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 7px #b7f36b77; }
+main { padding: 22px 0 32px; }
+.screen { display: none; }
+.screen.active { display: block; animation: appear .16s ease-out; }
+@keyframes appear { from { opacity: .55; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.eyebrow, .section-head small, .queue-head small, .meter-top, .meter-bottom, label, .deck-meta, .timeline-ruler, .mixer-labels, .library-filters { font: 800 9px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; color: var(--muted); }
+.eyebrow span { color: var(--accent); }
+h1 { margin: 14px 0 10px; font-size: clamp(38px, 11vw, 53px); line-height: .98; letter-spacing: -.055em; font-weight: 850; }
+h1 em { color: var(--accent); font-style: normal; }
+.intro { max-width: 490px; margin: 0 0 20px; color: #a6b0b3; font-size: 13px; line-height: 1.6; }
+.primary-action { width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-radius: 13px; background: var(--accent); color: var(--accent-ink); font: 900 11px ui-monospace, monospace; letter-spacing: .1em; text-align: left; }
+.primary-action b { margin-left: auto; font-size: 18px; }
+.play-icon { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 8px; background: #19220e21; font-size: 20px; }
+.hero-meter { margin-top: 18px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); background: radial-gradient(ellipse at center, #233026 0%, #111719 66%); }
+.meter-top, .meter-bottom { display: flex; justify-content: space-between; font-size: 8px; }
+.meter-bottom { margin-top: 10px; }
+.meter-bottom span:last-child { color: var(--accent); }
+.wave { display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 58px; margin-top: 10px; }
+.wave i { display: block; flex: 1; max-width: 4px; border-radius: 5px; background: #b7f36b; opacity: .78; }
+.section-head, .queue-head { margin: 26px 0 12px; display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.section-head h2, .queue-head h2 { margin: 6px 0 0; font-size: 18px; letter-spacing: -.035em; }
+.muted { color: var(--muted); font: 700 8px ui-monospace, monospace; letter-spacing: .11em; }
+.quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.quick-card { position: relative; min-height: 116px; text-align: left; padding: 12px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.quick-card.selected { border-color: #667d44; background: linear-gradient(140deg, #20291c, #111719 75%); }
+.tile-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; background: #242e26; color: var(--accent); font-size: 17px; margin-bottom: 10px; }
+.quick-card b { display: block; font-size: 12px; }
+.quick-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+.quick-card i { position: absolute; top: 12px; right: 11px; color: #65716f; font-style: normal; }
+.text-button { padding: 7px 0; border: 0; background: transparent; color: var(--accent); font: 800 9px ui-monospace, monospace; letter-spacing: .08em; }
+.recent-card { min-height: 62px; display: flex; align-items: center; gap: 11px; padding: 11px; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); margin-bottom: 8px; }
+.file-icon { width: 36px; height: 36px; flex: 0 0 auto; display: grid; place-items: center; color: var(--accent); background: #222d22; border-radius: 10px; font-size: 19px; }
+.file-copy { min-width: 0; flex: 1; }
+.file-copy b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.file-copy small { display: block; color: var(--muted); margin-top: 5px; font: 700 8px ui-monospace, monospace; letter-spacing: .07em; }
+.file-duration { color: var(--muted); font: 700 9px ui-monospace, monospace; }
+.sync-note { margin-top: 15px; padding: 12px; background: #121917; border: 1px solid #28342c; border-radius: 12px; color: #a8b4ab; font-size: 10px; line-height: 1.5; }
+.sync-note span { color: var(--accent); margin-right: 6px; }
+.segmented { display: flex; gap: 4px; overflow-x: auto; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: #0e1214; scrollbar-width: none; }
+.segmented::-webkit-scrollbar { display: none; }
+.source-tab { flex: 0 0 auto; min-height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font: 800 8px ui-monospace, monospace; letter-spacing: .08em; }
+.source-tab.active { color: var(--accent); background: #222b21; border-color: #526342; }
+.source-panel { display: none; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.source-panel.active { display: block; }
+.drop-zone { min-height: 168px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; border: 1px dashed #66755c; border-radius: 12px; background: #151d17; text-align: center; cursor: pointer; }
+.upload-glyph { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #283323; color: var(--accent); font-size: 23px; }
+.drop-zone b { font-size: 13px; }
+.drop-zone small { color: var(--muted); font-size: 9px; }
+.outline-button { margin-top: 7px; border: 1px solid #526044; border-radius: 8px; padding: 9px 14px; color: var(--accent); font: 800 9px ui-monospace, monospace; letter-spacing: .09em; }
+.helper { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+label { display: block; margin-bottom: 8px; }
+.text-input { width: 100%; height: 46px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: #0c1012; color: var(--text); font-size: 12px; }
+.text-input::placeholder { color: #69757a; }
+.check-row { display: flex; align-items: center; gap: 8px; margin: 12px 0; color: #c3cdca; font: 500 10px system-ui; letter-spacing: 0; }
+.check-row input { accent-color: var(--accent); width: 16px; height: 16px; }
+.secondary-action { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid #64734e; border-radius: 10px; background: #202b1d; color: var(--accent); font: 900 9px ui-monospace, monospace; letter-spacing: .1em; }
+.provider-card { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.provider-logo { width: 34px; height: 34px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; background: #f06d30; color: white; font: 900 11px ui-monospace, monospace; }
+.provider-logo.youtube { background: #d83b35; }
+.provider-card div:nth-child(2) { flex: 1; min-width: 0; }
+.provider-card b { display: block; font-size: 11px; }
+.provider-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+.provider-state { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; padding: 6px 7px; color: var(--muted); font: 800 7px ui-monospace, monospace; white-space: nowrap; }
+.format-row { display: flex; flex-wrap: wrap; gap: 7px; }
+.format-chip { min-width: 57px; min-height: 38px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); color: var(--muted); font: 900 9px ui-monospace, monospace; }
+.format-chip.active { color: var(--accent); background: #222b21; border-color: #667c4c; }
+.queue-head h2 span { color: var(--accent); font: 800 10px ui-monospace, monospace; }
+.queue-list { display: grid; gap: 8px; }
+.empty-queue { border: 1px dashed var(--line); border-radius: 12px; padding: 18px 12px; text-align: center; color: var(--muted); font-size: 10px; }
+.job-card { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.job-main { display: flex; align-items: start; gap: 8px; }
+.job-main b { flex: 1; min-width: 0; font-size: 10px; overflow-wrap: anywhere; }
+.job-main span { color: var(--accent); font: 800 8px ui-monospace, monospace; }
+.job-meta { margin: 5px 0 10px; color: var(--muted); font: 700 8px ui-monospace, monospace; }
+.progress { height: 4px; border-radius: 5px; background: #2c3538; overflow: hidden; }
+.progress i { display: block; width: 0; height: 100%; background: var(--accent); transition: width .25s; }
+.job-actions { display: flex; gap: 6px; margin-top: 10px; }
+.job-actions button { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #171f22; color: #c0cac7; font: 800 8px ui-monospace, monospace; }
+.deck-switch { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.deck-tab { min-height: 38px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: 900 9px ui-monospace, monospace; }
+.deck-tab.active { background: #252d21; color: var(--accent); }
+.deck-card, .mixer-card, .timeline-card, .project-card, .sync-panel { margin-top: 12px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 15px; }
+.deck-meta { display: flex; justify-content: space-between; }
+.record { width: 122px; height: 122px; margin: 20px auto 14px; display: grid; place-items: center; border-radius: 50%; background: repeating-radial-gradient(circle, #161a1d 0 3px, #252b2d 4px 5px); border: 1px solid #3b4649; box-shadow: 0 0 0 5px #151b1e, 0 0 0 6px #3b4649; }
+.record-center { width: 39px; height: 39px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #1b2114; font-weight: 900; }
+.track-title { text-align: center; font-size: 13px; font-weight: 800; }
+.track-title small { display: block; margin-top: 5px; color: var(--muted); font-size: 9px; font-weight: 500; }
+.deck-wave { height: 30px; margin: 14px 0; border-radius: 6px; background: repeating-linear-gradient(90deg, transparent 0 4px, #b7f36b 4px 6px, transparent 6px 9px); opacity: .65; clip-path: polygon(0 42%, 5% 20%, 10% 60%, 15% 15%, 20% 65%, 25% 25%, 30% 82%, 35% 17%, 40% 60%, 45% 25%, 50% 70%, 55% 14%, 60% 78%, 65% 20%, 70% 60%, 75% 15%, 80% 82%, 85% 30%, 90% 65%, 95% 20%, 100% 45%, 100% 55%, 95% 80%, 90% 35%, 85% 70%, 80% 18%, 75% 85%, 70% 40%, 65% 80%, 60% 22%, 55% 86%, 50% 30%, 45% 75%, 40% 40%, 35% 83%, 30% 18%, 25% 75%, 20% 35%, 15% 85%, 10% 40%, 5% 80%, 0 58%); }
+.deck-controls { display: grid; grid-template-columns: 1fr 56px 1fr; gap: 10px; align-items: center; }
+.deck-controls button { min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: #192024; color: #c5cecc; font: 800 8px ui-monospace, monospace; }
+.deck-controls .round-play { width: 54px; height: 54px; border: 0; border-radius: 50%; background: var(--accent); color: #18200e; font-size: 18px; }
+.pitch-control { display: flex; align-items: center; gap: 9px; margin-top: 18px; font: 800 8px ui-monospace, monospace; color: var(--muted); }
+.pitch-control input { flex: 1; accent-color: var(--accent); }
+.pitch-control b { color: var(--text); }
+.crossfader { width: 100%; margin-top: 12px; accent-color: var(--accent); }
+.mixer-labels { display: flex; justify-content: space-between; }
+.project-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.project-card small, .project-card b { display: block; }
+.project-card small { color: var(--muted); font: 800 8px ui-monospace, monospace; }
+.project-card b { margin-top: 5px; font-size: 12px; }
+.status-dot { color: var(--accent); font: 800 8px ui-monospace, monospace; }
+.timeline-card { position: relative; overflow: hidden; padding-top: 12px; }
+.timeline-ruler { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: 7px; }
+.track-row { display: flex; align-items: center; gap: 8px; height: 42px; margin: 7px 0; }
+.track-row b { color: var(--muted); font: 800 8px ui-monospace, monospace; }
+.track-wave { display: block; height: 29px; flex: 1; border-radius: 5px; background: #657b48; opacity: .9; clip-path: polygon(0 45%,4% 28%,8% 67%,12% 18%,16% 82%,20% 32%,24% 72%,28% 20%,32% 80%,36% 30%,40% 68%,44% 15%,48% 80%,52% 35%,56% 60%,60% 22%,64% 72%,68% 20%,72% 84%,76% 32%,80% 69%,84% 22%,88% 77%,92% 30%,96% 65%,100% 40%,100% 60%,96% 80%,92% 70%,88% 23%,84% 78%,80% 31%,76% 85%,72% 22%,68% 80%,64% 28%,60% 78%,56% 40%,52% 85%,48% 20%,44% 70%,40% 32%,36% 82%,32% 20%,28% 80%,24% 28%,20% 68%,16% 18%,12% 82%,8% 32%,4% 72%,0 55%); }
+.track-wave.secondary { background: #68808b; }
+.track-wave.tertiary { background: #9a8c56; }
+.playhead { position: absolute; top: 42px; bottom: 14px; left: 49%; width: 1px; background: var(--accent); box-shadow: 0 0 7px #b7f36b88; }
+.transport { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.transport button { min-width: 43px; min-height: 43px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.transport .transport-play { flex: 1; background: var(--accent); color: var(--accent-ink); border: 0; font: 900 9px ui-monospace, monospace; letter-spacing: .1em; }
+.transport span { color: var(--muted); font: 800 9px ui-monospace, monospace; }
+.tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.tool-grid button { min-height: 43px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); font: 800 8px ui-monospace, monospace; }
+.library-filters { display: flex; gap: 7px; overflow-x: auto; margin: 14px 0; }
+.library-filters button { border: 1px solid var(--line); border-radius: 99px; padding: 8px 11px; background: #111719; color: var(--muted); font: 800 8px ui-monospace, monospace; }
+.library-filters button.active { color: var(--accent); border-color: #687b51; }
+.sync-panel { margin-top: 18px; }
+.sync-panel > div { display: flex; justify-content: space-between; align-items: center; }
+.sync-panel b { font-size: 12px; }
+.sync-panel small { color: var(--muted); display: block; font-size: 9px; margin-top: 4px; }
+.sync-panel p { color: #a6b0ad; font-size: 10px; line-height: 1.5; }
+.bottom-dock { position: fixed; z-index: 20; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); height: var(--dock); max-width: 730px; margin: 0 auto; padding: 7px; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 4px; border: 1px solid #394348; border-radius: 17px; background: #101619f2; backdrop-filter: blur(18px); box-shadow: 0 12px 34px #000a; }
+.nav-item { min-width: 0; border: 1px solid transparent; border-radius: 11px; background: transparent; color: #8f9a9e; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; }
+.nav-item span { font-size: 19px; line-height: 1; }
+.nav-item small { font: 800 7px ui-monospace, monospace; letter-spacing: .06em; }
+.nav-item.active { color: var(--accent); background: #20291d; border-color: #526342; }
+.toast { position: fixed; z-index: 50; left: 50%; bottom: calc(var(--dock) + 22px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; max-width: calc(100vw - 30px); padding: 11px 14px; border: 1px solid #566847; border-radius: 10px; background: #1a2418; color: var(--text); font-size: 10px; box-shadow: 0 9px 25px #0009; transition: .2s; }
+.toast.visible { transform: translate(-50%, 0); opacity: 1; }
+@media (min-width: 761px) {
+  body { background: radial-gradient(ellipse at 50% -20%, #19231d, var(--bg) 58%); }
+  .app-shell { border-left: 1px solid #1b2529; border-right: 1px solid #1b2529; min-height: 100vh; padding: 0 24px; }
+  .bottom-dock { bottom: 16px; }
+  main { padding-top: 30px; }
+  .quick-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 370px) {
+  .app-shell { padding-left: 12px; padding-right: 12px; }
+  .quick-grid { gap: 6px; }
+  .quick-card { padding: 10px 8px; }
+  .quick-card b { font-size: 11px; }
+  .source-tab { padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"><span></span><span></span><span></span></div>
+        <div><strong>WURMLI</strong><small>AUDIO LAB</small></div>
+      </div>
+      <button class="sync-pill" id="syncStatus" type="button" title="Sync is metadata-only in this preview">
+        <i></i><span>LOCAL</span>
+      </button>
+    </header>
+
+    <main id="screenRoot">
+      <section class="screen active" data-screen="home">
+        <div class="eyebrow">YOUR AUDIO WORKSPACE <span> / 01</span></div>
+        <h1>Give your<br><em>sound shape.</em></h1>
+        <p class="intro">A focused space for conversion, DJ preparation and production.</p>
+        <button class="primary-action" data-go="convert"><span class="play-icon">＋</span> IMPORT AUDIO <b>↗</b></button>
+
+        <div class="hero-meter">
+          <div class="meter-top"><span>WORKSPACE SIGNAL</span><span>STEREO / 48 kHz</span></div>
+          <div class="wave" aria-hidden="true"></div>
+          <div class="meter-bottom"><span>LOCAL-FIRST ENGINE</span><span>READY</span></div>
+        </div>
+
+        <div class="section-head"><div><small>QUICK ACCESS</small><h2>Start a session</h2></div><span class="muted">03 TOOLS</span></div>
+        <div class="quick-grid">
+          <button class="quick-card selected" data-go="convert"><span class="tile-icon">⇄</span><b>Convert</b><small>Files & formats</small><i>↗</i></button>
+          <button class="quick-card" data-go="dj"><span class="tile-icon">◉</span><b>DJ Prep</b><small>Decks & cues</small><i>↗</i></button>
+          <button class="quick-card" data-go="studio"><span class="tile-icon">▤</span><b>Studio</b><small>Tracks & edits</small><i>↗</i></button>
+        </div>
+
+        <div class="section-head"><div><small>RECENT PROJECT</small><h2>Pick up where you left off</h2></div><button class="text-button" data-go="library">VIEW ALL ↗</button></div>
+        <div class="recent-card">
+          <div class="file-icon">♫</div><div class="file-copy"><b>Late Night Session</b><small>LOCAL PROJECT · UPDATED TODAY</small></div><span class="file-duration">01:24:18</span>
+        </div>
+        <div class="sync-note"><span>○</span> Projects sync when signed in. Audio files stay on this device unless you choose cloud backup.</div>
+      </section>
+
+      <section class="screen" data-screen="convert">
+        <div class="eyebrow">WORKSPACE / 02</div>
+        <h1>Audio<br><em>converter.</em></h1>
+        <p class="intro">Import an audio file you own or have permission to process.</p>
+
+        <div class="segmented" role="tablist">
+          <button class="source-tab active" data-source="device">DEVICE</button>
+          <button class="source-tab" data-source="url">DIRECT URL</button>
+          <button class="source-tab" data-source="soundcloud">SOUNDCLOUD</button>
+          <button class="source-tab" data-source="youtube">YOUTUBE</button>
+        </div>
+
+        <div class="source-panel active" data-source-panel="device">
+          <label class="drop-zone" for="fileInput">
+            <span class="upload-glyph">↑</span><b>Choose audio files</b><small>MP3 · M4A · AAC · WAV · FLAC · OGG</small>
+            <span class="outline-button">BROWSE DEVICE</span>
+          </label>
+          <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" multiple hidden />
+          <p class="helper">Your selected files are processed locally in this prototype. No upload is performed.</p>
+        </div>
+
+        <div class="source-panel" data-source-panel="url">
+          <label for="directUrl">DIRECT AUDIO FILE URL</label>
+          <input id="directUrl" class="text-input" placeholder="https://example.com/audio.m4a" autocomplete="off" />
+          <label class="check-row"><input id="rightsCheck" type="checkbox" /> <span>I have the right to process this file.</span></label>
+          <button class="secondary-action" id="queueUrl">ADD TO QUEUE</button>
+          <p class="helper">Requires a direct audio file and browser CORS access. If blocked, choose the file from your device. No generic proxy is used.</p>
+        </div>
+
+        <div class="source-panel" data-source-panel="soundcloud">
+          <div class="provider-card"><div class="provider-logo">SC</div><div><b>SoundCloud connection</b><small>Supported playback and metadata only</small></div><span class="provider-state">NOT CONNECTED</span></div>
+          <button class="secondary-action" id="connectSoundCloud">CONNECT SOUNDCLOUD</button>
+          <p class="helper">This preview does not connect to SoundCloud. The live app must use its supported OAuth/API/embed paths and comply with content-storage restrictions.</p>
+        </div>
+
+        <div class="source-panel" data-source-panel="youtube">
+          <div class="provider-card"><div class="provider-logo youtube">▶</div><div><b>YouTube preview</b><small>Official player and permitted metadata</small></div><span class="provider-state">PREVIEW</span></div>
+          <input class="text-input" placeholder="Paste a YouTube video URL" disabled />
+          <p class="helper">YouTube audio extraction/download is not available. Add your original licensed audio file from Device to convert it.</p>
+        </div>
+
+        <div class="section-head"><div><small>EXPORT SETTINGS</small><h2>Output format</h2></div></div>
+        <div class="format-row" id="formatRow">
+          <button class="format-chip active" data-format="MP3">MP3</button>
+          <button class="format-chip" data-format="M4A">M4A</button>
+          <button class="format-chip" data-format="WAV">WAV</button>
+          <button class="format-chip" data-format="FLAC">FLAC</button>
+        </div>
+        <div class="queue-head"><div><small>ACTIVE JOBS</small><h2>Conversion queue <span id="jobCount">0</span></h2></div><button class="text-button" id="clearQueue">CLEAR</button></div>
+        <div id="queueList" class="queue-list"><div class="empty-queue">No active jobs. Add a local file to begin.</div></div>
+      </section>
+
+      <section class="screen" data-screen="dj">
+        <div class="eyebrow">WORKSPACE / 03</div>
+        <h1>DJ <em>preparation.</em></h1>
+        <p class="intro">Prepare your next set with fast, touch-first deck controls.</p>
+        <div class="deck-switch"><button class="deck-tab active" data-deck="A">DECK A</button><button class="deck-tab" data-deck="B">DECK B</button></div>
+        <div class="deck-card"><div class="deck-meta"><span id="deckName">DECK A / READY</span><span>00:00</span></div><div class="record"><div class="record-center">W</div></div><div class="track-title">No track loaded<small>Choose from Media Library</small></div><div class="deck-wave"></div><div class="deck-controls"><button>↶ CUE</button><button class="round-play">▶</button><button>SYNC</button></div><div class="pitch-control"><span>PITCH</span><input type="range" min="-8" max="8" value="0" /><b>0.0%</b></div></div>
+        <div class="mixer-card"><div class="section-head"><div><small>MIXER</small><h2>Crossfader</h2></div><span class="muted">A ↔ B</span></div><input class="crossfader" type="range" min="0" max="100" value="50" /><div class="mixer-labels"><span>DECK A</span><span>DECK B</span></div></div>
+        <div class="sync-note">Deck A and B switch to full-width views on mobile. The live app should keep playback timing independent from React rendering.</div>
+      </section>
+
+      <section class="screen" data-screen="studio">
+        <div class="eyebrow">WORKSPACE / 04</div>
+        <h1>Studio <em>workspace.</em></h1>
+        <p class="intro">Arrange tracks without forcing the full desktop DAW onto a phone.</p>
+        <div class="project-card"><div><small>CURRENT PROJECT</small><b>Late Night Session</b></div><span class="status-dot">SAVED LOCALLY</span></div>
+        <div class="timeline-card"><div class="timeline-ruler"><span>00:00</span><span>00:30</span><span>01:00</span><span>01:30</span></div><div class="track-row"><b>01</b><span class="track-wave"></span></div><div class="track-row"><b>02</b><span class="track-wave secondary"></span></div><div class="track-row"><b>03</b><span class="track-wave tertiary"></span></div><div class="playhead"></div></div>
+        <div class="transport"><button>◀</button><button class="transport-play">▶ PLAY</button><button>■</button><span>00:42.18</span></div>
+        <div class="tool-grid"><button>＋ ADD TRACK</button><button>✂ SPLIT</button><button>◫ TRIM</button><button>↶ UNDO</button></div>
+        <p class="helper">On phones, waveform density is reduced and analysis runs off the UI thread. Advanced track editing opens in a focused detail view.</p>
+      </section>
+
+      <section class="screen" data-screen="library">
+        <div class="eyebrow">WORKSPACE / 05</div>
+        <h1>Media <em>library.</em></h1>
+        <p class="intro">Your local media, organised and ready for the next session.</p>
+        <input id="librarySearch" class="text-input" placeholder="Search files and projects" />
+        <div class="library-filters"><button class="active">ALL</button><button>LOCAL</button><button>CLOUD</button><button>PROJECTS</button></div>
+        <div id="libraryItems" class="library-list">
+          <div class="recent-card"><div class="file-icon">♫</div><div class="file-copy"><b>Late Night Session</b><small>PROJECT · LOCAL</small></div><span class="file-duration">01:24:18</span></div>
+          <div class="recent-card"><div class="file-icon">♫</div><div class="file-copy"><b>Warm Bass Loop.wav</b><small>WAV · 48 kHz</small></div><span class="file-duration">00:18</span></div>
+        </div>
+        <div class="sync-panel"><div><b>Cloud sync</b><small>Project metadata only</small></div><span class="provider-state">OPTIONAL</span><p>Sign in to sync playlists, cues and project structure. Audio backup stays off until you enable it.</p><button class="secondary-action" id="signInButton">SIGN IN / ACCOUNT</button></div>
+      </section>
+    </main>
+
+    <nav class="bottom-dock" aria-label="Main navigation">
+      <button class="nav-item active" data-go="home"><span>⌂</span><small>HOME</small></button>
+      <button class="nav-item" data-go="convert"><span>⇄</span><small>CONVERT</small></button>
+      <button class="nav-item" data-go="dj"><span>◉</span><small>DJ</small></button>
+      <button class="nav-item" data-go="studio"><span>▤</span><small>STUDIO</small></button>
+      <button class="nav-item" data-go="library"><span>▣</span><small>LIBRARY</small></button>
+    </nav>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>
+const screens = [...document.querySelectorAll(".screen")];
+const navItems = [...document.querySelectorAll(".nav-item")];
+const toastEl = document.getElementById("toast");
+let selectedFormat = "MP3";
+let activeDeck = "A";
+let jobs = [];
+let toastTimer;
+
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("visible"), 2400);
+}
+
+function go(screen) {
+  screens.forEach((item) => item.classList.toggle("active", item.dataset.screen === screen));
+  navItems.forEach((item) => item.classList.toggle("active", item.dataset.go === screen));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("[data-go]").forEach((button) => button.addEventListener("click", () => go(button.dataset.go)));
+navItems.forEach((button) => button.addEventListener("click", () => go(button.dataset.go)));
+
+document.querySelectorAll(".source-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".source-tab").forEach((x) => x.classList.toggle("active", x === tab));
+    document.querySelectorAll(".source-panel").forEach((panel) => panel.classList.toggle("active", panel.dataset.sourcePanel === tab.dataset.source));
+  });
+});
+document.querySelectorAll(".format-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    selectedFormat = chip.dataset.format;
+    document.querySelectorAll(".format-chip").forEach((x) => x.classList.toggle("active", x === chip));
+    toast("Output format set to " + selectedFormat);
+  });
+});
+
+const fileInput = document.getElementById("fileInput");
+fileInput.addEventListener("change", () => {
+  const picked = [...(fileInput.files || [])];
+  picked.forEach((file) => addJob(file.name, file.size, file.type || "audio file"));
+  if (picked.length) toast(picked.length + " file(s) added to the demo queue. No upload performed.");
+  fileInput.value = "";
+});
+
+function addJob(name, size, type) {
+  jobs.unshift({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), name, size, type, progress: 0, state: "READY" });
+  renderJobs();
+}
+function formatSize(bytes) {
+  if (!bytes) return "SIZE UNKNOWN";
+  return bytes > 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(1) + " MB" : (bytes / 1024).toFixed(0) + " KB";
+}
+function renderJobs() {
+  const list = document.getElementById("queueList");
+  document.getElementById("jobCount").textContent = jobs.length;
+  if (!jobs.length) {
+    list.innerHTML = '<div class="empty-queue">No active jobs. Add a local file to begin.</div>';
+    return;
+  }
+  list.innerHTML = jobs.map((job) => `
+    <article class="job-card" data-job="${job.id}">
+      <div class="job-main"><b>${escapeHtml(job.name)}</b><span>${job.state}</span></div>
+      <div class="job-meta">${escapeHtml(job.type)} · ${formatSize(job.size)} · TARGET ${selectedFormat}</div>
+      <div class="progress"><i style="width:${job.progress}%"></i></div>
+      <div class="job-actions">
+        <button data-action="simulate" data-id="${job.id}">SIMULATE</button>
+        <button data-action="remove" data-id="${job.id}">REMOVE</button>
+      </div>
+    </article>
+  `).join("");
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[ch]));
+}
+document.getElementById("queueList").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-action]");
+  if (!button) return;
+  const job = jobs.find((item) => item.id === button.dataset.id);
+  if (!job) return;
+  if (button.dataset.action === "remove") {
+    jobs = jobs.filter((item) => item.id !== job.id);
+    renderJobs();
+    return;
+  }
+  job.state = "DEMO";
+  job.progress = Math.min(100, job.progress + 25);
+  if (job.progress === 100) job.state = "DONE";
+  renderJobs();
+  toast("Demo progress only — the prototype does not convert media.");
+});
+document.getElementById("clearQueue").addEventListener("click", () => {
+  jobs = [];
+  renderJobs();
+});
+
+document.getElementById("queueUrl").addEventListener("click", () => {
+  const url = document.getElementById("directUrl").value.trim();
+  const rights = document.getElementById("rightsCheck").checked;
+  if (!url) return toast("Paste a direct audio file URL first.");
+  if (!rights) return toast("Confirm that you have the right to process this file.");
+  if (!/^https?:\/\//i.test(url)) return toast("Use a full http(s) URL.");
+  addJob(url.split("/").pop() || "direct-audio-file", 0, "Direct URL (CORS required)");
+  document.getElementById("directUrl").value = "";
+  document.getElementById("rightsCheck").checked = false;
+  toast("Added as a mock job. No remote fetch performed.");
+});
+document.getElementById("connectSoundCloud").addEventListener("click", () => toast("OAuth is not connected in this static preview."));
+document.getElementById("signInButton").addEventListener("click", () => toast("Base44 sign-in is not connected in this static preview."));
+
+document.querySelectorAll(".deck-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    activeDeck = tab.dataset.deck;
+    document.querySelectorAll(".deck-tab").forEach((x) => x.classList.toggle("active", x === tab));
+    document.getElementById("deckName").textContent = "DECK " + activeDeck + " / READY";
+  });
+});
+document.querySelectorAll(".deck-controls button, .transport button, .tool-grid button").forEach((button) => {
+  button.addEventListener("click", () => toast("Control preview — connect to the live audio engine."));
+});
+document.getElementById("librarySearch").addEventListener("input", (event) => {
+  const q = event.target.value.toLowerCase();
+  document.querySelectorAll("#libraryItems .recent-card").forEach((item) => {
+    item.style.display = item.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+});
+document.querySelectorAll(".library-filters button").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".library-filters button").forEach((x) => x.classList.toggle("active", x === button));
+    toast(button.textContent + " filter is a UI preview.");
+  });
+});
+
+</script>
+</body>
+</html>
